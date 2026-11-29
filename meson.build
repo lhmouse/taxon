@@ -31,7 +31,7 @@ add_project_arguments(
     '-Winvalid-pch', '-D_FILE_OFFSET_BITS=64', '-D_POSIX_C_SOURCE=200809',
     '-D_XOPEN_SOURCE=700', '-D_DEFAULT_SOURCE', '-D_DARWIN_C_SOURCE',
     '-fno-elide-constructors', '-fvisibility-inlines-hidden', '-fstrict-aliasing',
-    '-fno-stack-protector', '-fstrict-overflow', '-fmerge-all-constants',
+    '-fstack-protector', '-fstrict-overflow', '-fmerge-all-constants',
     '-frounding-math', '-fno-math-errno', '-fno-trapping-math',
     '-fno-semantic-interposition', '-fno-plt',
     '-fno-omit-frame-pointer', '-momit-leaf-frame-pointer',
@@ -43,7 +43,7 @@ add_project_arguments(
     '-Wunused-but-set-variable', '-Wunused-but-set-parameter', '-Wno-redundant-move',
     '-Wno-missing-braces',
     cxx.get_supported_arguments(
-      '-masm=intel', '-msse4.1', '-fno-ident', '-fno-devirtualize-speculatively',
+      '-masm=intel', '-msse4.2', '-fno-ident', '-fno-devirtualize-speculatively',
       '-fimplicit-constexpr', '-Wsuggest-attribute=noreturn', '-Wno-option-ignored',
       '-Wno-unused-command-line-argument', '-Wno-unqualified-std-cast-call',
       '-Wno-string-plus-int', '-Wno-bitwise-instead-of-logical'),
