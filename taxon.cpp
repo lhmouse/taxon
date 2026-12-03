@@ -38,32 +38,44 @@ using simd_mask_type = uint32_t;
 ASTERIA_ALWAYS_INLINE
 simd_word_type
 simd_load(const void* s) noexcept
-  { return _mm256_loadu_si256(static_cast<const __m256i*>(s));  }
+  {
+    return _mm256_loadu_si256(static_cast<const __m256i*>(s));
+  }
 
 ASTERIA_ALWAYS_INLINE
 simd_word_type
 simd_bcast(unsigned char c) noexcept
-  { return _mm256_set1_epi8(static_cast<char>(c));  }
+  {
+    return _mm256_set1_epi8(static_cast<char>(c));
+  }
 
 ASTERIA_ALWAYS_INLINE
 simd_word_type
 simd_cmpeq(simd_word_type x, simd_word_type y) noexcept
-  { return _mm256_cmpeq_epi8(x, y);  }
+  {
+    return _mm256_cmpeq_epi8(x, y);
+  }
 
 ASTERIA_ALWAYS_INLINE
 simd_word_type
 simd_cmpgt(simd_word_type x, simd_word_type y) noexcept
-  { return _mm256_cmpgt_epi8(x, y);  }
+  {
+    return _mm256_cmpgt_epi8(x, y);
+  }
 
 ASTERIA_ALWAYS_INLINE
 simd_mask_type
 simd_movmask(simd_word_type x) noexcept
-  { return static_cast<uint32_t>(_mm256_movemask_epi8(x));  }
+  {
+    return static_cast<uint32_t>(_mm256_movemask_epi8(x));
+  }
 
 ASTERIA_ALWAYS_INLINE
 simd_mask_type
 simd_tzcnt(simd_mask_type m) noexcept
-  { return ::asteria::tzcnt32(m);  }
+  {
+    return ::asteria::tzcnt32(m);
+  }
 
 #elif defined __SSE2__
 
@@ -74,32 +86,44 @@ using simd_mask_type = uint32_t;
 ASTERIA_ALWAYS_INLINE
 simd_word_type
 simd_load(const void* s) noexcept
-  { return _mm_loadu_si128(static_cast<const __m128i*>(s));  }
+  {
+    return _mm_loadu_si128(static_cast<const __m128i*>(s));
+  }
 
 ASTERIA_ALWAYS_INLINE
 simd_word_type
 simd_bcast(unsigned char c) noexcept
-  { return _mm_set1_epi8(static_cast<char>(c));  }
+  {
+    return _mm_set1_epi8(static_cast<char>(c));
+  }
 
 ASTERIA_ALWAYS_INLINE
 simd_word_type
 simd_cmpeq(simd_word_type x, simd_word_type y) noexcept
-  { return _mm_cmpeq_epi8(x, y);  }
+  {
+    return _mm_cmpeq_epi8(x, y);
+  }
 
 ASTERIA_ALWAYS_INLINE
 simd_word_type
 simd_cmpgt(simd_word_type x, simd_word_type y) noexcept
-  { return _mm_cmplt_epi8(y, x);  }
+  {
+    return _mm_cmplt_epi8(y, x);
+  }
 
 ASTERIA_ALWAYS_INLINE
 simd_mask_type
 simd_movmask(simd_word_type x) noexcept
-  { return static_cast<uint32_t>(_mm_movemask_epi8(x));  }
+  {
+    return static_cast<uint32_t>(_mm_movemask_epi8(x));
+  }
 
 ASTERIA_ALWAYS_INLINE
 simd_mask_type
 simd_tzcnt(simd_mask_type m) noexcept
-  { return ::asteria::tzcnt32(0x10000 | m);  }
+  {
+    return ::asteria::tzcnt32(0x10000 | m);
+  }
 
 #elif defined __ARM_NEON
 
@@ -110,32 +134,44 @@ using simd_mask_type = uint64_t;
 ASTERIA_ALWAYS_INLINE
 simd_word_type
 simd_load(const void* s) noexcept
-  { return vld1q_u8(static_cast<const uint8_t*>(s));  }
+  {
+    return vld1q_u8(static_cast<const uint8_t*>(s));
+  }
 
 ASTERIA_ALWAYS_INLINE
 simd_word_type
 simd_bcast(unsigned char c) noexcept
-  { return vdupq_n_u8(static_cast<char>(c));  }
+  {
+    return vdupq_n_u8(static_cast<char>(c));
+  }
 
 ASTERIA_ALWAYS_INLINE
 simd_word_type
 simd_cmpeq(simd_word_type x, simd_word_type y) noexcept
-  { return vceqq_u8(x, y);  }
+  {
+    return vceqq_u8(x, y);
+  }
 
 ASTERIA_ALWAYS_INLINE
 simd_word_type
 simd_cmpgt(simd_word_type x, simd_word_type y) noexcept
-  { return vcltq_u8(x, y);  }
+  {
+    return vcltq_u8(x, y);
+  }
 
 ASTERIA_ALWAYS_INLINE
 simd_mask_type
 simd_movmask(simd_word_type x) noexcept
-  { return vget_lane_u64(vreinterpret_u64_u8(vshrn_n_u16(vreinterpretq_u16_u8(x), 4)), 0);  }
+  {
+    return vget_lane_u64(vreinterpret_u64_u8(vshrn_n_u16(vreinterpretq_u16_u8(x), 4)), 0);
+  }
 
 ASTERIA_ALWAYS_INLINE
 simd_mask_type
 simd_tzcnt(simd_mask_type m) noexcept
-  { return ::asteria::tzcnt64(m) >> 2;  }
+  {
+    return ::asteria::tzcnt64(m) >> 2;
+  }
 
 #endif  // SIMD
 
@@ -176,13 +212,15 @@ struct Memory_Source
     Memory_Source() noexcept
       :
         bptr(), sptr(), eptr()
-      { }
+      {
+      }
 
     constexpr
     Memory_Source(const char* s, size_t n) noexcept
       :
         bptr(s), sptr(s), eptr(s + n)
-      { }
+      {
+      }
 
     int
     getc() noexcept
@@ -222,17 +260,20 @@ struct Unified_Source
     Unified_Source(::asteria::tinyfmt* b) noexcept
       :
         fmt(b)
-      { }
+      {
+      }
 
     Unified_Source(Memory_Source* m) noexcept
       :
         mem(m)
-      { }
+      {
+      }
 
     Unified_Source(::std::FILE* f) noexcept
       :
         fp(f)
-      { }
+      {
+      }
 
     int
     getc() const
@@ -278,22 +319,26 @@ struct Unified_Sink
     Unified_Sink(::asteria::tinyfmt* b) noexcept
       :
         fmt(b)
-      { }
+      {
+      }
 
     Unified_Sink(::asteria::cow_string* s) noexcept
       :
         str(s)
-      { }
+      {
+      }
 
     Unified_Sink(::asteria::linear_buffer* l) noexcept
       :
         ln(l)
-      { }
+      {
+      }
 
     Unified_Sink(::std::FILE* f) noexcept
       :
         fp(f)
-      { }
+      {
+      }
 
     void
     putc(char c) const

@@ -123,7 +123,8 @@ class Value
     // Initializes a null value.
     constexpr
     Value(V_null = nullptr) noexcept
-      { }
+      {
+      }
 
     // Destroys this value. The destructor shall take care of a deep recursion, to
     // avoid running out of the system stack.
@@ -139,7 +140,9 @@ class Value
     constexpr
     Type
     type() const noexcept
-      { return static_cast<Type>(this->m_stor.index());  }
+      {
+        return static_cast<Type>(this->m_stor.index());
+      }
 
     // Swaps two values in a smart way.
     Value&
@@ -152,12 +155,16 @@ class Value
     // Checks whether the stored value is null.
     bool
     is_null() const noexcept
-      { return this->m_stor.index() == t_null;  }
+      {
+        return this->m_stor.index() == t_null;
+      }
 
     // Sets a null value.
     void
     clear() noexcept
-      { this->m_stor.emplace<V_null>();  }
+      {
+        this->m_stor.emplace<V_null>();
+      }
 
     // Sets a null value.
     Value&
@@ -176,26 +183,36 @@ class Value
     // Checks whether the stored value is an array.
     bool
     is_array() const noexcept
-      { return this->m_stor.index() == t_array;  }
+      {
+        return this->m_stor.index() == t_array;
+      }
 
     // Gets an array. If the stored value is not an array, an exception is thrown,
     // and there is no effect.
     const V_array&
     as_array() const
-      { return this->m_stor.as<V_array>();  }
+      {
+        return this->m_stor.as<V_array>();
+      }
 
     // Get a read-only range of an array.
     V_array::const_iterator
     as_array_begin() const
-      { return this->as_array().begin();  }
+      {
+        return this->as_array().begin();
+      }
 
     V_array::const_iterator
     as_array_end() const
-      { return this->as_array().end();  }
+      {
+        return this->as_array().end();
+      }
 
     size_t
     as_array_size() const
-      { return this->as_array().size();  }
+      {
+        return this->as_array().size();
+      }
 
     // Gets or creates an array (list). If the stored value is not an array, it is
     // overwritten with an empty array, and a reference to the new value is
@@ -212,15 +229,21 @@ class Value
     // Get a mutable range of an array.
     V_array::iterator
     open_array_begin() noexcept
-      { return this->open_array().mut_begin();  }
+      {
+        return this->open_array().mut_begin();
+      }
 
     V_array::iterator
     open_array_end() noexcept
-      { return this->open_array().mut_end();  }
+      {
+        return this->open_array().mut_end();
+      }
 
     size_t
     open_array_size() noexcept
-      { return this->open_array().size();  }
+      {
+        return this->open_array().size();
+      }
 
     // Sets an array.
     Value&
@@ -239,26 +262,36 @@ class Value
     // Checks whether the stored value is an object.
     bool
     is_object() const noexcept
-      { return this->m_stor.index() == t_object;  }
+      {
+        return this->m_stor.index() == t_object;
+      }
 
     // Gets an object. If the stored value is not an object, an exception is thrown,
     // and there is no effect.
     const V_object&
     as_object() const
-      { return this->m_stor.as<V_object>();  }
+      {
+        return this->m_stor.as<V_object>();
+      }
 
     // Get a read-only range of an object.
     V_object::const_iterator
     as_object_begin() const
-      { return this->as_object().begin();  }
+      {
+        return this->as_object().begin();
+      }
 
     V_object::const_iterator
     as_object_end() const
-      { return this->as_object().end();  }
+      {
+        return this->as_object().end();
+      }
 
     size_t
     as_object_size() const
-      { return this->as_object().size();  }
+      {
+        return this->as_object().size();
+      }
 
     // Gets or creates an object (dictionary). If the stored value is not an object,
     // it is overwritten with an empty object, and a reference to the new value is
@@ -275,15 +308,21 @@ class Value
     // Get a mutable range of an object.
     V_object::iterator
     open_object_begin() noexcept
-      { return this->open_object().mut_begin();  }
+      {
+        return this->open_object().mut_begin();
+      }
 
     V_object::iterator
     open_object_end() noexcept
-      { return this->open_object().mut_end();  }
+      {
+        return this->open_object().mut_end();
+      }
 
     size_t
     open_object_size() noexcept
-      { return this->open_object().size();  }
+      {
+        return this->open_object().size();
+      }
 
     // Sets an object.
     Value&
@@ -302,13 +341,17 @@ class Value
     // Checks whether the stored value is a boolean value.
     bool
     is_boolean() const noexcept
-      { return this->m_stor.index() == t_boolean;  }
+      {
+        return this->m_stor.index() == t_boolean;
+      }
 
     // Gets a boolean value. If the stored value is not a boolean value, an exception
     // is thrown, and there is no effect.
     V_boolean
     as_boolean() const
-      { return this->m_stor.as<V_boolean>();  }
+      {
+        return this->m_stor.as<V_boolean>();
+      }
 
     // Gets or creates a boolean value. If the stored value is not a boolean
     // value, it is overwritten with `false`, and a reference to the new value is
@@ -350,13 +393,17 @@ class Value
     // Checks whether the stored value is an integer.
     bool
     is_integer() const noexcept
-      { return this->m_stor.index() == t_integer;  }
+      {
+        return this->m_stor.index() == t_integer;
+      }
 
     // Gets an integer. If the stored value is not an integer, an exception is
     // thrown, and there is no effect.
     V_integer
     as_integer() const
-      { return this->m_stor.as<V_integer>();  }
+      {
+        return this->m_stor.as<V_integer>();
+      }
 
     // Gets or creates an integer. If the stored value is not an integer value, it
     // is overwritten with zero, and a reference to the new value is returned.
@@ -406,7 +453,9 @@ class Value
     // Checks whether the stored value is an integer or a floating-point number.
     bool
     is_number() const noexcept
-      { return (this->m_stor.index() == t_integer) || (this->m_stor.index() == t_number);  }
+      {
+        return (this->m_stor.index() == t_integer) || (this->m_stor.index() == t_number);
+      }
 
     // Gets a floating-point number. If the stored value is an integer, it can be
     // converted to a floating-point number implicitly, despite potential precision
@@ -474,22 +523,30 @@ class Value
     // Checks whether the stored value is a character string.
     bool
     is_string() const noexcept
-      { return this->m_stor.index() == t_string;  }
+      {
+        return this->m_stor.index() == t_string;
+      }
 
     // Gets a character string. If the stored value is not a character string, an
     // exception is thrown, and there is no effect.
     const V_string&
     as_string() const
-      { return this->m_stor.as<V_string>();  }
+      {
+        return this->m_stor.as<V_string>();
+      }
 
     // Get a read-only range of a character string.
     const char*
     as_string_c_str() const
-      { return this->as_string().c_str();  }
+      {
+        return this->as_string().c_str();
+      }
 
     size_t
     as_string_length() const
-      { return this->as_string().length();  }
+      {
+        return this->as_string().length();
+      }
 
     // Gets or creates a character string. If the stored value is not a character
     // string, it is overwritten with an empty string, and a reference to the new
@@ -506,11 +563,15 @@ class Value
     // Get a mutable range of a character string.
     char*
     open_string_c_str() noexcept
-      { return this->open_string().mut_data();  }
+      {
+        return this->open_string().mut_data();
+      }
 
     size_t
     open_string_length() noexcept
-      { return this->open_string().length();  }
+      {
+        return this->open_string().length();
+      }
 
     // Set a character string.
     Value&
@@ -545,22 +606,30 @@ class Value
     // Checks whether the stored value is a byte string.
     bool
     is_binary() const noexcept
-      { return this->m_stor.index() == t_binary;  }
+      {
+        return this->m_stor.index() == t_binary;
+      }
 
     // Gets a byte string. If the stored value is not a byte string, an exception
     // is thrown, and there is no effect.
     const V_binary&
     as_binary() const
-      { return this->m_stor.as<V_binary>();  }
+      {
+        return this->m_stor.as<V_binary>();
+      }
 
     // Get a read-only range of a byte string.
     const unsigned char*
     as_binary_data() const
-      { return this->as_binary().data();  }
+      {
+        return this->as_binary().data();
+      }
 
     size_t
     as_binary_size() const
-      { return this->as_binary().size();  }
+      {
+        return this->as_binary().size();
+      }
 
     // Gets or creates a byte string. If the stored value is not a byte string, it
     // is overwritten with an empty string, and a reference to the new value is
@@ -577,11 +646,15 @@ class Value
     // Get a mutable range of a byte string.
     unsigned char*
     open_binary_data() noexcept
-      { return this->open_binary().mut_data();  }
+      {
+        return this->open_binary().mut_data();
+      }
 
     size_t
     open_binary_size() noexcept
-      { return this->open_binary().length();  }
+      {
+        return this->open_binary().length();
+      }
 
     // Set a byte string.
     Value&
@@ -600,13 +673,17 @@ class Value
     // Checks whether the stored value is a timestamp.
     bool
     is_time() const noexcept
-      { return this->m_stor.index() == t_time;  }
+      {
+        return this->m_stor.index() == t_time;
+      }
 
     // Gets a timestamp. If the stored value is not a timestamp, an exception is
     // thrown, and there is no effect.
     V_time
     as_time() const
-      { return this->m_stor.as<V_time>();  }
+      {
+        return this->m_stor.as<V_time>();
+      }
 
     // Gets or creates a timestamp. If the stored value is not a timestamp, it
     // is overwritten with a zero timestamp denoting `1970-01-01T00:00:00Z`, and a
