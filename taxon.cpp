@@ -482,8 +482,7 @@ do_token(::asteria::cow_string& token, Parser_Context& ctx, const Unified_Source
         return;
     }
 
-    switch(ctx.c)
-      {
+    switch(ctx.c) {
       case '[':
       case ']':
       case '{':
@@ -630,8 +629,7 @@ do_token(::asteria::cow_string& token, Parser_Context& ctx, const Unified_Source
               return do_err(ctx, "Incomplete escape sequence");
             }
 
-            switch(next)
-              {
+            switch(next) {
               case '\\':
               case '\"':
               case '/':
@@ -658,15 +656,40 @@ do_token(::asteria::cow_string& token, Parser_Context& ctx, const Unified_Source
                 ctx.c = '\t';
                 break;
 
-              case 'u':
-                {
-                  // Read the first UTF-16 code unit.
-                  char temp[16];
-                  if(usrc.getn(temp, 4) != 4)
-                    return do_err(ctx, "Invalid escape sequence");
+              case 'u': {
+                // Read the first UTF-16 code unit.
+                char temp[16];
+                if(usrc.getn(temp, 4) != 4)
+                  return do_err(ctx, "Invalid escape sequence");
 
+                ctx.c = 0;
+                for(uint32_t k = 0;  k != 4;  ++k) {
+                  ctx.c <<= 4;
+                  int c = static_cast<uint8_t>(temp[k]);
+                  if(is_within(c, '0', '9'))
+                    ctx.c |= c - '0';
+                  else if(is_within(c, 'A', 'F'))
+                    ctx.c |= c - 'A' + 10;
+                  else if(is_within(c, 'a', 'f'))
+                    ctx.c |= c - 'a' + 10;
+                  else
+                    return do_err(ctx, "Invalid hexadecimal digit");
+                }
+
+                if(is_within(ctx.c, 0xDC00, 0xDFFF))
+                  return do_err(ctx, "Dangling UTF-16 trailing surrogate");
+                else if(is_within(ctx.c, 0xD800, 0xDBFF)) {
+                  // The character was a UTF-16 leading surrogate. Now look for
+                  // a trailing one, which must be another `\uXXXX` sequence.
+                  if(usrc.getn(temp, 6) != 6)
+                    return do_err(ctx, "Missing UTF-16 trailing surrogate");
+
+                  if((temp[0] != '\\') || (temp[1] != 'u'))
+                    return do_err(ctx, "Missing UTF-16 trailing surrogate");
+
+                  int ls_value = ctx.c - 0xD800;
                   ctx.c = 0;
-                  for(uint32_t k = 0;  k != 4;  ++k) {
+                  for(uint32_t k = 2;  k != 6;  ++k) {
                     ctx.c <<= 4;
                     int c = static_cast<uint8_t>(temp[k]);
                     if(is_within(c, '0', '9'))
@@ -679,43 +702,17 @@ do_token(::asteria::cow_string& token, Parser_Context& ctx, const Unified_Source
                       return do_err(ctx, "Invalid hexadecimal digit");
                   }
 
-                  if(is_within(ctx.c, 0xDC00, 0xDFFF))
-                    return do_err(ctx, "Dangling UTF-16 trailing surrogate");
-                  else if(is_within(ctx.c, 0xD800, 0xDBFF)) {
-                    // The character was a UTF-16 leading surrogate. Now look for
-                    // a trailing one, which must be another `\uXXXX` sequence.
-                    if(usrc.getn(temp, 6) != 6)
-                      return do_err(ctx, "Missing UTF-16 trailing surrogate");
+                  if(!is_within(ctx.c, 0xDC00, 0xDFFF))
+                    return do_err(ctx, "Missing UTF-16 trailing surrogate");
 
-                    if((temp[0] != '\\') || (temp[1] != 'u'))
-                      return do_err(ctx, "Missing UTF-16 trailing surrogate");
-
-                    int ls_value = ctx.c - 0xD800;
-                    ctx.c = 0;
-                    for(uint32_t k = 2;  k != 6;  ++k) {
-                      ctx.c <<= 4;
-                      int c = static_cast<uint8_t>(temp[k]);
-                      if(is_within(c, '0', '9'))
-                        ctx.c |= c - '0';
-                      else if(is_within(c, 'A', 'F'))
-                        ctx.c |= c - 'A' + 10;
-                      else if(is_within(c, 'a', 'f'))
-                        ctx.c |= c - 'a' + 10;
-                      else
-                        return do_err(ctx, "Invalid hexadecimal digit");
-                    }
-
-                    if(!is_within(ctx.c, 0xDC00, 0xDFFF))
-                      return do_err(ctx, "Missing UTF-16 trailing surrogate");
-
-                    ctx.c = 0x10000 + (ls_value << 10) + (ctx.c - 0xDC00);
-                  }
+                  ctx.c = 0x10000 + (ls_value << 10) + (ctx.c - 0xDC00);
                 }
                 break;
+              }
 
               default:
                 return do_err(ctx, "Invalid escape sequence");
-              }
+            }
           }
 
           // Move the unescaped character into the token.
@@ -743,7 +740,7 @@ do_token(::asteria::cow_string& token, Parser_Context& ctx, const Unified_Source
 
       default:
         return do_err(ctx, "Invalid character");
-      }
+    }
   }
 
 void
@@ -1091,16 +1088,14 @@ do_escape_string_utf16(const Unified_Sink& usink, const ::asteria::cow_string& s
         break;
 
       int next = static_cast<uint8_t>(*(bptr ++));
-      switch(next)
-        {
+      switch(next) {
         case '\\':
         case '\"':
-        case '/':
-          {
-            char temp[2] = { '\\', static_cast<char>(next) };
-            usink.putn(temp, 2);
-          }
+        case '/': {
+          char temp[2] = { '\\', static_cast<char>(next) };
+          usink.putn(temp, 2);
           break;
+        }
 
         case '\b':
           usink.putn("\\b", 2);
@@ -1122,28 +1117,45 @@ do_escape_string_utf16(const Unified_Sink& usink, const ::asteria::cow_string& s
           usink.putn("\\t", 2);
           break;
 
-        default:
-          if(is_within(next, 0x20, 0x7E))
-            usink.putc(static_cast<char>(next));
+        case 0x20 ... 0x21:
+        case 0x23 ... 0x2E:
+        case 0x30 ... 0x5B:
+        case 0x5D ... 0x7E:
+          usink.putc(static_cast<char>(next));
+          break;
+
+        default: {
+          // Read a multibyte character.
+          char16_t c16;
+          ::std::mbstate_t mbst = { };
+          size_t mblen = ::std::mbrtoc16(&c16, tptr, static_cast<size_t>(eptr - tptr), &mbst);
+          if(static_cast<int>(mblen) < 0) {
+            // The input string is invalid. Consume one byte anyway, but print
+            // a replacement character.
+            usink.putn("\\uFFFD", 6);
+          }
+          else if(mblen == 0) {
+            // A null byte has been consumed and stored into `c16`.
+            usink.putn("\\u0000", 6);
+          }
           else {
-            // Read a multibyte character.
-            char16_t c16;
-            ::std::mbstate_t mbst = { };
-            size_t mblen = ::std::mbrtoc16(&c16, tptr, static_cast<size_t>(eptr - tptr), &mbst);
-            if(static_cast<int>(mblen) < 0) {
-              // The input string is invalid. Consume one byte anyway, but print
-              // a replacement character.
-              usink.putn("\\uFFFD", 6);
+            // `mblen` bytes have been consumed, converted and stored into `c16`.
+            char temp[16] = "\\u1234\\u5678zzz";
+            uint32_t tlen = 6;
+            for(uint32_t k = 2;  k != 6;  ++k) {
+              int c = c16 >> 12;
+              c16 = static_cast<uint16_t>(c16 << 4);
+              if(c < 10)
+                temp[k] = static_cast<char>(c + '0');
+              else
+                temp[k] = static_cast<char>(c - 10 + 'A');
             }
-            else if(mblen == 0) {
-              // A null byte has been consumed and stored into `c16`.
-              usink.putn("\\u0000", 6);
-            }
-            else {
-              // `mblen` bytes have been consumed, converted and stored into `c16`.
-              char temp[16] = "\\u1234\\u5678zzz";
-              uint32_t tlen = 6;
-              for(uint32_t k = 2;  k != 6;  ++k) {
+
+            if(static_cast<int>(::std::mbrtoc16(&c16, nullptr, 0, &mbst)) == -3) {
+              // No input has been consumed, but a trailing surrogate has been
+              // stored into `c16`.
+              tlen = 12;
+              for(uint32_t k = 8;  k != 12;  ++k) {
                 int c = c16 >> 12;
                 c16 = static_cast<uint16_t>(c16 << 4);
                 if(c < 10)
@@ -1151,26 +1163,14 @@ do_escape_string_utf16(const Unified_Sink& usink, const ::asteria::cow_string& s
                 else
                   temp[k] = static_cast<char>(c - 10 + 'A');
               }
-
-              if(static_cast<int>(::std::mbrtoc16(&c16, nullptr, 0, &mbst)) == -3) {
-                // No input has been consumed, but a trailing surrogate has been
-                // stored into `c16`.
-                tlen = 12;
-                for(uint32_t k = 8;  k != 12;  ++k) {
-                  int c = c16 >> 12;
-                  c16 = static_cast<uint16_t>(c16 << 4);
-                  if(c < 10)
-                    temp[k] = static_cast<char>(c + '0');
-                  else
-                    temp[k] = static_cast<char>(c - 10 + 'A');
-                }
-              }
-
-              usink.putn(temp, tlen);
-              bptr = tptr + mblen;
             }
+
+            usink.putn(temp, tlen);
+            bptr = tptr + mblen;
           }
+          break;
         }
+      }
     }
   }
 
@@ -1191,8 +1191,7 @@ do_print_to(const Unified_Sink& usink, const Value& root, Options opts)
     const Value* pstor = &root;
 
   do_unpack_loop_:
-    switch(pstor->type())
-      {
+    switch(pstor->type()) {
       case t_null:
         usink.putn("null", 4);
         break;
@@ -1413,7 +1412,7 @@ do_print_to(const Unified_Sink& usink, const Value& root, Options opts)
       default:
         ::asteria::sprintf_and_throw<::std::invalid_argument>(
               "taxon::Value: unknown type enumeration `%d`", pstor->type());
-      }
+    }
 
     while(!stack.empty()) {
       auto& frm = stack.back();
@@ -1477,8 +1476,7 @@ do_nonrecursive_destructor() noexcept
     ::std::vector<bytes_type> stack;
 
   do_unpack_loop_:
-    switch(this->m_stor.index())
-      {
+    switch(this->m_stor.index()) {
       case t_array:
         try {
           auto& sa = this->m_stor.mut<V_array>();
@@ -1500,7 +1498,7 @@ do_nonrecursive_destructor() noexcept
         catch(::std::exception& stdex)
           { ::std::fprintf(stderr, "WARNING: %s\n", stdex.what());  }
         break;
-      }
+    }
 
     ::asteria::destroy(&(this->m_stor));
     reinterpret_cast<bytes_type&>(this->m_stor) = bytes_type();
