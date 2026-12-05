@@ -156,7 +156,7 @@ ASTERIA_ALWAYS_INLINE
 simd_word_type
 simd_cmpgt(simd_word_type x, simd_word_type y) noexcept
   {
-    return vreinterpretq_u8_s8(vcgtq_s8(vreinterpretq_s8_u8(x), vreinterpretq_s8_u8(y)));
+    return vcgtq_s8(vreinterpretq_s8_u8(x), vreinterpretq_s8_u8(y));
   }
 
 ASTERIA_ALWAYS_INLINE
