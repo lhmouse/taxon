@@ -429,6 +429,68 @@ main(void)
       assert(ctx.error == nullptr);
     }
 
+    {
+      // A type annotator whose payload is empty shall be rejected, instead of
+      // reusing whatever value was parsed last.
+      ::taxon::Value val;
+      ::taxon::Parser_Context ctx;
+
+      val.parse_with(ctx, &R"("$l:")");
+      assert(ctx.error && (::std::strcmp(ctx.error, "Missing 64-bit integer") == 0));
+
+      val.parse_with(ctx, &R"("$d:")");
+      assert(ctx.error && (::std::strcmp(ctx.error, "Missing double-precision number") == 0));
+
+      val.parse_with(ctx, &R"("$t:")");
+      assert(ctx.error && (::std::strcmp(ctx.error, "Missing timestamp") == 0));
+
+      val.parse_with(ctx, &R"(["$l:123","$d:"])");
+      assert(ctx.error);
+
+      val.parse_with(ctx, &R"(["$l:123","$t:"])");
+      assert(ctx.error);
+    }
+
+    {
+      // Padding characters may only appear at the end of a base64 payload.
+      ::taxon::Value val;
+      ::taxon::Parser_Context ctx;
+
+      val.parse_with(ctx, &R"("$b:AB=C")");
+      assert(ctx.error);
+
+      val.parse_with(ctx, &R"("$b:AA==AAAA")");
+      assert(ctx.error);
+
+      val.parse_with(ctx, &R"("$b:AAA=")");
+      assert(ctx.error == nullptr);
+      assert(val.as_binary_size() == 2);
+      assert(::std::memcmp(val.as_binary_data(), "\0\0", 2) == 0);
+    }
+
+    {
+      // Invalid UTF-8 sequences shall be reported rather than skipped over.
+      ::taxon::Value val;
+      ::taxon::Parser_Context ctx;
+      static constexpr char source[] = { '[', '1', static_cast<char>(0x80), ']' };
+      val.parse_with(ctx, source, sizeof(source));
+      assert(ctx.error && (::std::strcmp(ctx.error, "Invalid UTF-8 byte") == 0));
+
+      static constexpr char source_2[] = { '"', static_cast<char>(0xFF), '"' };
+      val.parse_with(ctx, source_2, sizeof(source_2));
+      assert(ctx.error);
+    }
+
+    {
+      // Base64 output with 1-byte and 2-byte remainders.
+      static constexpr unsigned char bytes[] = "\xA0\xA1\xA2\xA3\xA4\xA5\xA6";
+      ::taxon::Value val = ::asteria::cow_bstring(bytes, 7);
+      assert(val.to_string(::taxon::option_bin_as_base64) == R"("$b:oKGio6Slpg==")");
+
+      val = ::asteria::cow_bstring(bytes, 5);
+      assert(val.to_string(::taxon::option_bin_as_base64) == R"("$b:oKGio6Q=")");
+    }
+
     // leak check
     assert(::alloc_count == 0);
   }

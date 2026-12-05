@@ -156,7 +156,7 @@ ASTERIA_ALWAYS_INLINE
 simd_word_type
 simd_cmpgt(simd_word_type x, simd_word_type y) noexcept
   {
-    return vcltq_u8(x, y);
+    return vreinterpretq_u8_s8(vcgtq_s8(vreinterpretq_s8_u8(x), vreinterpretq_s8_u8(y)));
   }
 
 ASTERIA_ALWAYS_INLINE
@@ -397,8 +397,13 @@ do_load_next(Parser_Context& ctx, const Unified_Source& usrc)
     if(is_within(ctx.c, 0x80, 0xBF))
       return do_err(ctx, "Invalid UTF-8 byte");
     else if(ASTERIA_UNEXPECT(ctx.c > 0x7F)) {
-      // Parse a multibyte Unicode character.
+      // Parse a multibyte Unicode character. Only sequences of two, three and
+      // four bytes exist, so reject anything else before shifting by the number
+      // of leading bits, which would otherwise be undefined.
       uint32_t u8len = ::asteria::lzcnt32((static_cast<uint32_t>(ctx.c) << 24) ^ UINT32_MAX);
+      if(u8len > 4)
+        return do_err(ctx, "Invalid UTF-8 sequence");
+
       ctx.c &= (1 << (7 - u8len)) - 1;
 
       char tbytes[4];
@@ -510,10 +515,10 @@ do_token(::asteria::cow_string& token, Parser_Context& ctx, const Unified_Source
         while(is_any(ctx.c, '_', '$') || is_within(ctx.c, 'A', 'Z')
               || is_within(ctx.c, 'a', 'z') || is_within(ctx.c, '0', '9'));
 
-        // If the end of input has been reached, `ctx.error` may be set. We will
-        // not return an error, so clear it.
+        // If the end of input has been reached, `ctx.eof` is set. Clear it, as
+        // the token has been terminated properly. Note that we do NOT clear any
+        // error which may have been set, such as invalid UTF-8 sequences.
         ASTERIA_ASSERT(token.size() != 0);
-        ctx.error = nullptr;
         ctx.eof = false;
         break;
 
@@ -564,10 +569,10 @@ do_token(::asteria::cow_string& token, Parser_Context& ctx, const Unified_Source
           } while(is_within(ctx.c, '0', '9'));
         }
 
-        // If the end of input has been reached, `ctx.error` may be set. We will
-        // not return an error, so clear it.
+        // If the end of input has been reached, `ctx.eof` is set. Clear it, as
+        // the token has been terminated properly. Note that we do NOT clear any
+        // error which may have been set, such as invalid UTF-8 sequences.
         ASTERIA_ASSERT(token.size() != 0);
-        ctx.error = nullptr;
         ctx.eof = false;
         break;
 
@@ -821,7 +826,9 @@ do_parse_with(Value& root, Parser_Context& ctx, const Unified_Source& usrc, Opti
         ASTERIA_ASSERT(emr.second);
 
         do_token(token, ctx, usrc);
-        if(token[0] != ':')
+        if(ctx.error)
+          return;
+        else if(token[0] != ':')
           return do_err(ctx, "Missing colon");
 
         do_token(token, ctx, usrc);
@@ -841,7 +848,9 @@ do_parse_with(Value& root, Parser_Context& ctx, const Unified_Source& usrc, Opti
     else if(is_any(token[0], '+', '-') || is_within(token[0], '0', '9')) {
       // number
       size_t n = numg.parse_DD(token.data(), token.size());
-      ASTERIA_ASSERT(n == token.size());
+      if(n != token.size())
+        return do_err(ctx, "Invalid number");
+
       numg.cast_D(pstor->open_number(), -DBL_MAX, DBL_MAX);
       if(numg.overflowed())
         return do_err(ctx, "Number out of range");
@@ -854,7 +863,9 @@ do_parse_with(Value& root, Parser_Context& ctx, const Unified_Source& usrc, Opti
       }
       else if((token[2] == 'l') && (token[3] == ':')) {
         // 64-bit integer
-        if(numg.parse_I(token.data() + 4, token.size() - 4) != token.size() - 4)
+        if(token.size() == 4)
+          return do_err(ctx, "Missing 64-bit integer");
+        else if(numg.parse_I(token.data() + 4, token.size() - 4) != token.size() - 4)
           return do_err(ctx, "Invalid 64-bit integer");
 
         numg.cast_I(pstor->open_integer(), INT64_MIN, INT64_MAX);
@@ -863,7 +874,9 @@ do_parse_with(Value& root, Parser_Context& ctx, const Unified_Source& usrc, Opti
       }
       else if((token[2] == 'd') && (token[3] == ':')) {
         // double-precision number
-        if(numg.parse_D(token.data() + 4, token.size() - 4) != token.size() - 4)
+        if(token.size() == 4)
+          return do_err(ctx, "Missing double-precision number");
+        else if(numg.parse_D(token.data() + 4, token.size() - 4) != token.size() - 4)
           return do_err(ctx, "Invalid double-precision number");
 
         // Values that are out of range are converted to infinities and are
@@ -876,7 +889,9 @@ do_parse_with(Value& root, Parser_Context& ctx, const Unified_Source& usrc, Opti
       }
       else if((token[2] == 't') && (token[3] == ':')) {
         // timestamp in milliseconds
-        if(numg.parse_I(token.data() + 4, token.size() - 4) != token.size() - 4)
+        if(token.size() == 4)
+          return do_err(ctx, "Missing timestamp");
+        else if(numg.parse_I(token.data() + 4, token.size() - 4) != token.size() - 4)
           return do_err(ctx, "Invalid timestamp");
 
         // The allowed timestamp values are from '1900-01-01T00:00:00.000Z' to
@@ -928,12 +943,20 @@ do_parse_with(Value& root, Parser_Context& ctx, const Unified_Source& usrc, Opti
 
         auto bptr = token.data() + 4;
         const auto eptr = token.data() + token.size();
+        bool padded = false;
         while(bptr != eptr) {
           uint32_t value = 0;
           uint32_t out_bytes = 3;
           for(int k = 0;  k != 4;  ++k) {
             value <<= 6;
             int c = static_cast<uint8_t>(bptr[k]);
+
+            // Once a padding character has appeared, everything that follows must
+            // also be a padding character. Note that `padded` is not reset, so no
+            // further groups are accepted after a group containing padding.
+            if(padded && (c != '='))
+              return do_err(ctx, "Invalid base64 string");
+
             if(is_within(c, 'A', 'Z'))
               value |= static_cast<uint32_t>(c - 'A');
             else if(is_within(c, 'a', 'z'))
@@ -945,10 +968,11 @@ do_parse_with(Value& root, Parser_Context& ctx, const Unified_Source& usrc, Opti
             else if(c == '/')
               value |= 63;
             else if(c == '=') {
-              if(k >= 2)
-                out_bytes --;
-              else
+              if(k < 2)
                 return do_err(ctx, "Invalid base64 string");
+
+              out_bytes --;
+              padded = true;
             }
             else
               return do_err(ctx, "Invalid base64 digit");
@@ -1028,7 +1052,9 @@ do_parse_with(Value& root, Parser_Context& ctx, const Unified_Source& usrc, Opti
               return do_err(ctx, "Duplicate key string");
 
             do_token(token, ctx, usrc);
-            if(token[0] != ':')
+            if(ctx.error)
+              return;
+            else if(token[0] != ':')
               return do_err(ctx, "Missing colon");
 
             do_token(token, ctx, usrc);
