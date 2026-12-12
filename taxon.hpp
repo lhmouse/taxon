@@ -228,13 +228,13 @@ class Value
 
     // Get a mutable range of an array.
     V_array::iterator
-    open_array_begin() noexcept
+    open_array_begin()
       {
         return this->open_array().mut_begin();
       }
 
     V_array::iterator
-    open_array_end() noexcept
+    open_array_end()
       {
         return this->open_array().mut_end();
       }
@@ -307,13 +307,13 @@ class Value
 
     // Get a mutable range of an object.
     V_object::iterator
-    open_object_begin() noexcept
+    open_object_begin()
       {
         return this->open_object().mut_begin();
       }
 
     V_object::iterator
-    open_object_end() noexcept
+    open_object_end()
       {
         return this->open_object().mut_end();
       }
@@ -562,7 +562,7 @@ class Value
 
     // Get a mutable range of a character string.
     char*
-    open_string_c_str() noexcept
+    open_string_c_str()
       {
         return this->open_string().mut_data();
       }
@@ -645,7 +645,7 @@ class Value
 
     // Get a mutable range of a byte string.
     unsigned char*
-    open_binary_data() noexcept
+    open_binary_data()
       {
         return this->open_binary().mut_data();
       }
