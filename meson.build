@@ -19,6 +19,9 @@ project('taxon',
         default_options: [ 'cpp_std=c++17', 'warning_level=2' ],
         meson_version: '>= 1.3.0')
 
+project_url = 'https://github.com/lhmouse/taxon'
+project_bugs = 'lh_mouse@126.com'
+
 #===========================================================
 # Global configuration
 #===========================================================
@@ -63,7 +66,9 @@ endif
 
 ver = { 'abi_major': meson.project_version().split('.')[0],
         'abi_minor': meson.project_version().split('.')[1],
-        'abi_string': meson.project_version() }
+        'abi_string': meson.project_version(),
+        'project_url': project_url,
+        'project_bugs': project_bugs }
 
 install_headers('taxon.hpp')
 
@@ -79,7 +84,7 @@ lib_taxon = both_libraries('taxon',
 import('pkgconfig').generate(lib_taxon,
       name: 'taxon',
       libraries: [ '-lasteria' ],
-      url: 'https://github.com/lhmouse/taxon',
+      url: project_url,
       description: 'The Type Annotation eXtension for JSON (TAXON) library '
                    + 'encodes 64-bit integers, binary data, timestamps, etc. '
                    + 'in strict JSON syntax.')
