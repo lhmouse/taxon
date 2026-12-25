@@ -405,9 +405,9 @@ main(void)
       }
 
       ::asteria::cow_string str;
-      str.append(N, '[');
+      str.append_n(N, '[');
       str.append("null", 4);
-      str.append(N, ']');
+      str.append_n(N, ']');
       assert(val.to_string() == str);
     }
 
